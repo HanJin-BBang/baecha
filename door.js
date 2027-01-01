@@ -3,6 +3,8 @@
 var URL0="https://ptdexamarnvsqzbbdtws.supabase.co/functions/v1/app?forceFunctionRegion=ap-northeast-2",KEY="sb_publishable_5kedHJ0hBSh5wzoyKx0mDQ_T2dcXwKT",C="dp-app",m=document.getElementById("m"),busy=0,T=0,ins=null;
 function get(k){try{return localStorage.getItem(k)||"";}catch(e){return"";}}function set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(e){}}
 function $(i){return document.getElementById(i);}function esc(s){return String(s).replace(/[&<>"]/g,function(c){return"&#"+c.charCodeAt(0)+";";});}
+/* 크롬으로 넘길 때 사진 표는 ?p= 로 옴 */
+var sp=/[?&]p=([0-9a-f]{32})(?:&|$)/.exec(location.search);if(sp)history.replaceState(null,"",location.pathname+"#p="+sp[1]);
 var dev=get("dp_dev"),code=(/[#&]s=([0-9a-f]{16,64})/.exec(location.hash)||[])[1]||"";
 if(!dev){dev=[].map.call(crypto.getRandomValues(new Uint8Array(32)),function(b){return("0"+b.toString(16)).slice(-2);}).join("");set("dp_dev",dev);}
 var app=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,U=navigator.userAgent,IOS=/iPhone|iPad/.test(U)||/Macintosh/.test(U)&&navigator.maxTouchPoints>1;
@@ -36,10 +38,15 @@ function first(){form("<h1 class=\"s\">처음 설정</h1><p class=\"n\">지금 �
 function pend(){m.innerHTML="<h1 class=\"s\">승인을 기다리고 있습니다</h1><p class=\"n\">처음 쓰는 기기입니다. 마스터가 번호 관리에서 승인하면 바로 열립니다.</p><button id=\"b\" class=\"g\">다른 번호로 들어가기</button>";inst();$("b").onclick=function(){clearTimeout(T);set("dp_tk","");login();};
  (function again(){clearTimeout(T);T=setTimeout(function(){if(document.hidden)return again();post("me").then(function(r){r.pending?again():open();},function(e){if(e.code==="out"){set("dp_tk","");login();}else again();});},6000);})();}
 /* 설치 */
+/* 안드로이드에서 카톡, 슬랙, 삼성 인터넷으로 열렸으면 크롬으로 넘김. 여기서 로그인하면 이 안에서만 쓰는 기기가 하나 더 생기므로 로그인 앞에 보임 */
+var OUT=/Android/.test(U)&&!app&&(/SamsungBrowser|KAKAOTALK|NAVER|Slack|Instagram|FBAN|FBAV|EdgA|OPR\/|Whale|Firefox|; wv\)/i.test(U)||!/Chrome\//.test(U));
+function gate(){var ph=/^#p=/.test(location.hash),u=location.host+location.pathname+(ph?"?p="+location.hash.slice(3):"");m.innerHTML="<h1>오늘배차</h1><p class=\"n\">"+(ph?"완료 사진은 크롬에서 열립니다.":"아래 버튼을 누르면 크롬이 열립니다. 거기서 <b>이 기기에 설치하기</b>를 누르세요.")+"</p><a id=\"gc\" href=\"\">크롬으로 열기</a><button type=\"button\" class=\"g\" id=\"gk\">주소 복사</button><button type=\"button\" class=\"g\" id=\"gs\">설치하지 않고 여기서 쓰기</button><p id=\"e\" role=\"status\"></p>";
+ $("gc").href="intent://"+u+"#Intent;scheme="+location.protocol.slice(0,-1)+";package=com.android.chrome;end";
+ $("gk").onclick=function(){var ok=function(){$("e").textContent="주소를 복사했습니다. 크롬 주소창에 붙여 넣으세요.";},no=function(){$("e").textContent=location.href;};try{navigator.clipboard.writeText(location.href).then(ok,no);}catch(x){no();}};$("gs").onclick=function(){OUT=false;login();};}
 function inst(){if(app)return;var d=$("i")||document.createElement("div");d.id="i";d.innerHTML=ins?"<button type=\"button\" class=\"g\" id=\"ib\">이 기기에 설치하기</button>":"<p>"+(/KAKAOTALK|NAVER|Slack|; wv\)/i.test(U)?"지금은 다른 앱 안에서 열렸습니다. 주소를 크롬으로 열면 설치할 수 있습니다.":IOS?"설치하려면 사파리의 공유 버튼을 누르고 ‘홈 화면에 추가’를 고르세요.":/Android/.test(U)?"설치하려면 크롬 오른쪽 위 점 3개를 누르고 ‘홈 화면에 추가’를 고르세요.":"설치하려면 크롬이나 엣지 주소창 오른쪽 끝의 설치 아이콘을 누르세요.")+" 설치하지 않고 이대로 써도 됩니다.</p>";m.appendChild(d);
  if(ins)$("ib").onclick=function(){var x=ins;ins=null;x.prompt();x.userChoice.then(inst,inst);};}
 addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.dpIns=ins=e;if($("i"))inst();});
 addEventListener("appinstalled",function(){app=true;if($("i"))$("i").remove();});
 if(navigator.serviceWorker)navigator.serviceWorker.register("sw.js").catch(function(){});
-get("dp_tk")?open():login();
+get("dp_tk")?open():OUT&&!code?gate():login();
 })();
