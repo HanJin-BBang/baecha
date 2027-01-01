@@ -12,7 +12,11 @@ function post(f,a){var ac=new AbortController(),t=setTimeout(function(){ac.abort
 /* 받아 둔 앱 화면 */
 function kept(){return window.caches?caches.open(C).then(function(c){return c.match("app");}).then(function(r){return r?r.json():null;}).catch(function(){return null;}):Promise.resolve(null);}
 function keep(z){return window.caches?caches.open(C).then(function(c){return c.put("app",new Response(JSON.stringify(z)));}).catch(function(){}):Promise.resolve();}
-function show(z){var b=Uint8Array.from(atob(z.body),function(c){return c.charCodeAt(0);});return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text().then(function(h){clearTimeout(T);if(code)history.replaceState(null,"",location.pathname);document.open();document.write(h);document.close();});}
+function show(z){var b=Uint8Array.from(atob(z.body),function(c){return c.charCodeAt(0);});return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text().then(function(h){clearTimeout(T);if(code)history.replaceState(null,"",location.pathname);document.open();document.write(h.replace(/<head>/i,function(){return"<head>"+HD;}));document.close();});}
+/* 앱 화면에도 설치 정보와 더보기의 설치 버튼을 넣음. 없으면 들어간 뒤 크롬이 "설치할 수 없습니다"라고 함 */
+function more(){var w=window;function put(){var p=document.getElementById("moP"),b=document.getElementById("dpI");if(!w.dpIns){if(b)b.remove();return;}if(!p||b)return;b=document.createElement("button");b.id="dpI";b.className="pill";b.textContent="이 기기에 설치";b.onclick=function(){var x=w.dpIns;w.dpIns=null;if(x)x.prompt();put();};p.insertBefore(b,p.firstChild);}
+ w.addEventListener("beforeinstallprompt",function(e){e.preventDefault();w.dpIns=e;put();});w.addEventListener("appinstalled",function(){w.dpIns=null;put();});document.addEventListener("DOMContentLoaded",function(){setTimeout(put,0);});}
+var HD="<link rel=\"manifest\" href=\"manifest.json\"><link rel=\"icon\" href=\"icon-192.png\"><link rel=\"apple-touch-icon\" href=\"icon-192.png\"><script>("+more+")()<\/script>";
 function open(){say("앱을 여는 중입니다…");return kept().then(function(k){return post("screen",[k?k.v:""]).then(function(r){if(!r.body)return show(k);return keep(r).then(function(){return show(r);});},function(e){if(e.net&&k)return show(k);throw e;});}).catch(function(e){if(e.code==="pending")return pend();if(e.code==="out"){set("dp_tk","");return login();}fail(e);});}
 function say(t){m.innerHTML="<p class=\"n\">"+esc(t)+"</p>";}
 function fail(e){m.innerHTML="<h1 class=\"s\">열지 못했습니다</h1><p class=\"n\">"+esc(e.net||e.code||/[가-힣]/.test(e.message)?e.message:"브라우저가 오래되어 열 수 없습니다. 크롬을 최신으로 업데이트해 주세요.")+"</p><button id=\"b\">다시 열기</button>";$("b").onclick=open;}
@@ -26,7 +30,7 @@ function pend(){m.innerHTML="<h1 class=\"s\">승인을 기다리고 있습니다
 /* 설치 */
 function inst(){if(app)return;var d=$("i")||document.createElement("div");d.id="i";d.innerHTML=ins?"<button type=\"button\" class=\"g\" id=\"ib\">이 기기에 설치하기</button>":"<p>"+(/KAKAOTALK|NAVER|Slack|; wv\)/i.test(U)?"지금은 다른 앱 안에서 열렸습니다. 주소를 크롬으로 열면 설치할 수 있습니다.":IOS?"설치하려면 사파리의 공유 버튼을 누르고 ‘홈 화면에 추가’를 고르세요.":/Android/.test(U)?"설치하려면 크롬 오른쪽 위 점 3개를 누르고 ‘홈 화면에 추가’를 고르세요.":"설치하려면 크롬이나 엣지 주소창 오른쪽 끝의 설치 아이콘을 누르세요.")+" 설치하지 않고 이대로 써도 됩니다.</p>";m.appendChild(d);
  if(ins)$("ib").onclick=function(){var x=ins;ins=null;x.prompt();x.userChoice.then(inst,inst);};}
-addEventListener("beforeinstallprompt",function(e){e.preventDefault();ins=e;if($("i"))inst();});
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.dpIns=ins=e;if($("i"))inst();});
 addEventListener("appinstalled",function(){app=true;if($("i"))$("i").remove();});
 if(navigator.serviceWorker)navigator.serviceWorker.register("sw.js").catch(function(){});
 get("dp_tk")?open():login();
